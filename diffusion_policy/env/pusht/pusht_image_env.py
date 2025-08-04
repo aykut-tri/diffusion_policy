@@ -1,41 +1,43 @@
-from gym import spaces
+import gym
 from diffusion_policy.env.pusht.pusht_env import PushTEnv
 import numpy as np
 import cv2
 
 class PushTImageEnv(PushTEnv):
-    metadata = {"render.modes": ["rgb_array"], "video.frames_per_second": 10}
+    metadata = {"render.modes": ["human", "rgb_array"], "video.frames_per_second": 10}
 
     def __init__(self,
             legacy=False,
-            block_cog=None, 
+            block_cog=None,
             damping=None,
-            render_size=96):
+            render_size=96,
+            success_threshold=0.95):
         super().__init__(
-            legacy=legacy, 
+            legacy=legacy,
             block_cog=block_cog,
             damping=damping,
             render_size=render_size,
+            success_threshold=success_threshold,
             render_action=False)
         ws = self.window_size
-        self.observation_space = spaces.Dict({
-            'image': spaces.Box(
+        self.observation_space = gym.spaces.Dict({
+            'image': gym.spaces.Box(
                 low=0,
                 high=1,
                 shape=(3,render_size,render_size),
                 dtype=np.float32
             ),
-            'agent_pos': spaces.Box(
+            'agent_pos': gym.spaces.Box(
                 low=0,
                 high=ws,
                 shape=(2,),
-                dtype=np.float32
+                dtype=np.float64
             )
         })
         self.render_cache = None
-    
+
     def _get_obs(self):
-        img = super()._render_frame(mode='rgb_array')
+        img = super()._render_frame(mode="rgb_array")
 
         agent_pos = np.array(self.agent.position)
         img_obs = np.moveaxis(img.astype(np.float32) / 255, -1, 0)
@@ -59,8 +61,7 @@ class PushTImageEnv(PushTEnv):
 
     def render(self, mode):
         assert mode == 'rgb_array'
-
         if self.render_cache is None:
             self._get_obs()
-        
+
         return self.render_cache

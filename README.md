@@ -1,4 +1,58 @@
-# Diffusion Policy
+# Refining Diffusion Policies with Reinforcement Learning
+
+## Modifications to the Original Code
+
+* Added gymnasium and stable-baselines3 dependencies in conda_environment.yaml
+* Adapted the push T examples to gymnasium
+
+* This repo requires the custom version of SB3 which can be found [here](https://github.shared-services.aws.tri.global/robotics/lbm_rl_sb3)
+
+## Instructions to try residual training for the push T example
+
+1. Download the checkpoint for the base diffusion policy from [here](https://drive.google.com/file/d/1ZUdGHMWSf4s_Q_a-6xh3L0rUo-_xzq7f/view?usp=drive_link) and place it at a known location (e.g., `data/fish`)
+
+2. (Optional) Test the residual environment, e.g.:
+    ```
+    python train_sb3_pusht.py -c data/fish/pusht_image_13ptz47a_latest.ckpt -t
+    ```
+
+3. Start a residual training, e.g.:
+    ```
+    python train_sb3_pusht.py -c data/fish/pusht_image_13ptz47a_latest.ckpt -o data/outputs/pusht_residual
+    ```
+
+4. Evaluate a residual policy, e.g.:
+    ```
+    python train_sb3_pusht.py -c data/fish/pusht_image_13ptz47a_latest.ckpt -o data/outputs/pusht_residual -m data/outputs/pusht_residual/models/yvyg2eb3/best_model.zip
+    ```
+
+5. To start a paramater sweep, check examples here https://wandb.ai/tri/LBM_RL/sweeps.
+
+## Logging user preferences
+
+1. Collect episode rollouts via:
+    ```
+    python collect_rollouts.py -o data/rollouts
+    ```
+2.  Query the user preference for sampled segments of the episode rollouts, via:
+    ```
+    python rlhf_interface.py -i data/rollouts
+
+## For offline RL using the conservative Q learning (CQL) of Tianshou
+
+The current version of [Tianshou](https://github.com/thu-ml/tianshou) (SHA: [669f605](https://github.com/thu-ml/tianshou/commit/669f60580aae69e19e704adf7d8d2b6b0ac6878a)) requires python>=3.11. Hence, to use this, please create a new conda environment with python=3.11. Then, install the tianshou package in the new environment via:
+```
+pip install git+https://github.com/thu-ml/tianshou.git@669f605 --upgrade
+```
+Then, run:
+```
+pip install -r requirements_tianshou.txt
+```
+to install the push T-related dependencies.
+    ```
+
+
+# Original README
 
 [[Project page]](https://diffusion-policy.cs.columbia.edu/)
 [[Paper]](https://diffusion-policy.cs.columbia.edu/#paper)
@@ -71,12 +125,12 @@ To reproduce our simulation benchmark results, install our conda environment on 
 $ sudo apt install -y libosmesa6-dev libgl1-mesa-glx libglfw3 patchelf
 ```
 
-We recommend [Mambaforge](https://github.com/conda-forge/miniforge#mambaforge) instead of the standard anaconda distribution for faster installation: 
+We recommend [Mambaforge](https://github.com/conda-forge/miniforge#mambaforge) instead of the standard anaconda distribution for faster installation:
 ```console
 $ mamba env create -f conda_environment.yaml
 ```
 
-but you can use conda as well: 
+but you can use conda as well:
 ```console
 $ conda env create -f conda_environment.yaml
 ```
@@ -95,14 +149,14 @@ Hardware (for Push-T):
 
 Software:
 * Ubuntu 20.04.3 (tested)
-* Mujoco dependencies: 
+* Mujoco dependencies:
 `sudo apt install libosmesa6-dev libgl1-mesa-glx libglfw3 patchelf`
 * [RealSense SDK](https://github.com/IntelRealSense/librealsense/blob/master/doc/distribution_linux.md)
-* Spacemouse dependencies: 
+* Spacemouse dependencies:
 `sudo apt install libspnav-dev spacenavd; sudo systemctl start spacenavd`
 * Conda environment `mamba env create -f conda_environment_real.yaml`
 
-## 🖥️ Reproducing Simulation Benchmark Results 
+## 🖥️ Reproducing Simulation Benchmark Results
 ### Download Training Data
 Under the repo root, create data subdirectory:
 ```console
@@ -241,7 +295,7 @@ data/pusht_eval_output
 ## 🦾 Demo, Training and Eval on a Real Robot
 Make sure your UR5 robot is running and accepting command from its network interface (emergency stop button within reach at all time), your RealSense cameras plugged in to your workstation (tested with `realsense-viewer`) and your SpaceMouse connected with the `spacenavd` daemon running (verify with `systemctl status spacenavd`).
 
-Start the demonstration collection script. Press "C" to start recording. Use SpaceMouse to move the robot. Press "S" to stop recording. 
+Start the demonstration collection script. Press "C" to start recording. Use SpaceMouse to move the robot. Press "S" to stop recording.
 ```console
 (robodiff)[diffusion_policy]$ python demo_real_robot.py -o data/demo_pusht_real --robot_ip 192.168.0.204
 ```
@@ -265,9 +319,9 @@ This codebase is structured under the requirement that:
 1. implementing `N` tasks and `M` methods will only require `O(N+M)` amount of code instead of `O(N*M)`
 2. while retaining maximum flexibility.
 
-To achieve this requirement, we 
-1. maintained a simple unified interface between tasks and methods and 
-2. made the implementation of the tasks and the methods independent of each other. 
+To achieve this requirement, we
+1. maintained a simple unified interface between tasks and methods and
+2. made the implementation of the tasks and the methods independent of each other.
 
 These design decisions come at the cost of code repetition between the tasks and the methods. However, we believe that the benefit of being able to add/modify task/methods without affecting the remainder and being able understand a task/method by reading the code linearly outweighs the cost of copying and pasting 😊.
 
@@ -280,7 +334,7 @@ On the task side, we have:
 
 On the policy side, we have:
 * `Policy`: implements inference according to the interface and part of the training process.
-* `Workspace`: manages the life-cycle of training and evaluation (interleaved) of a method. 
+* `Workspace`: manages the life-cycle of training and evaluation (interleaved) of a method.
 * `config/<workspace_name>.yaml`: contains all information needed to construct `Policy` and `Workspace`.
 
 ### The Interface
@@ -335,7 +389,7 @@ The classical (e.g. MDP) single step observation/action formulation is included 
 
 ## 🔩 Key Components
 ### `Workspace`
-A `Workspace` object encapsulates all states and code needed to run an experiment. 
+A `Workspace` object encapsulates all states and code needed to run an experiment.
 * Inherits from [`BaseWorkspace`](./diffusion_policy/workspace/base_workspace.py).
 * A single `OmegaConf` config object generated by `hydra` should contain all information needed to construct the Workspace object and running experiments. This config correspond to `config/<workspace_name>.yaml` + hydra overrides.
 * The `run` method contains the entire pipeline for the experiment.
@@ -364,9 +418,9 @@ A `Policy` object:
 
 ### `EnvRunner`
 A `EnvRunner` object abstracts away the subtle differences between different task environments.
-* Has a method `run` that takes a `Policy` object for evaluation, and returns a dict of logs and metrics. Each value should be compatible with `wandb.log`. 
+* Has a method `run` that takes a `Policy` object for evaluation, and returns a dict of logs and metrics. Each value should be compatible with `wandb.log`.
 
-To maximize evaluation speed, we usually vectorize environments using our modification of [`gym.vector.AsyncVectorEnv`](./diffusion_policy/gym_util/async_vector_env.py) which runs each individual environment in a separate process (workaround python GIL). 
+To maximize evaluation speed, we usually vectorize environments using our modification of [`gym.vector.AsyncVectorEnv`](./diffusion_policy/gym_util/async_vector_env.py) which runs each individual environment in a separate process (workaround python GIL).
 
 ⚠️ Since subprocesses are launched using `fork` on linux, you need to be specially careful for environments that creates its OpenGL context during initialization (e.g. robosuite) which, once inherited by the child process memory space, often causes obscure bugs like segmentation fault. As a workaround, you can provide a `dummy_env_fn` that constructs an environment without initializing OpenGL.
 
@@ -385,6 +439,7 @@ data/pusht_cchi_v7_replay.zarr
  │   ├── img (25650, 96, 96, 3) float32
  │   ├── keypoint (25650, 9, 2) float32
  │   ├── n_contacts (25650, 1) float32
+
  │   └── state (25650, 5) float32
  └── meta
      └── episode_ends (206,) int64
@@ -393,14 +448,14 @@ data/pusht_cchi_v7_replay.zarr
 Each array in `data` stores one data field from all episodes concatenated along the first dimension (time). The `meta/episode_ends` array stores the end index for each episode along the fist dimension.
 
 ### `SharedMemoryRingBuffer`
-The [`SharedMemoryRingBuffer`](./diffusion_policy/shared_memory/shared_memory_ring_buffer.py) is a lock-free FILO data structure used extensively in our [real robot implementation](./diffusion_policy/real_world) to utilize multiple CPU cores while avoiding pickle serialization and locking overhead for `multiprocessing.Queue`. 
+The [`SharedMemoryRingBuffer`](./diffusion_policy/shared_memory/shared_memory_ring_buffer.py) is a lock-free FILO data structure used extensively in our [real robot implementation](./diffusion_policy/real_world) to utilize multiple CPU cores while avoiding pickle serialization and locking overhead for `multiprocessing.Queue`.
 
 As an example, we would like to get the most recent `To` frames from 5 RealSense cameras. We launch 1 realsense SDK/pipeline per process using [`SingleRealsense`](./diffusion_policy/real_world/single_realsense.py), each continuously writes the captured images into a `SharedMemoryRingBuffer` shared with the main process. We can very quickly get the last `To` frames in the main process due to the FILO nature of `SharedMemoryRingBuffer`.
 
 We also implemented [`SharedMemoryQueue`](./diffusion_policy/shared_memory/shared_memory_queue.py) for FIFO, which is used in [`RTDEInterpolationController`](./diffusion_policy/real_world/rtde_interpolation_controller.py).
 
 ### `RealEnv`
-In contrast to [OpenAI Gym](https://gymnasium.farama.org/), our polices interact with the environment asynchronously. In [`RealEnv`](./diffusion_policy/real_world/real_env.py), the `step` method in `gym` is split into two methods: `get_obs` and `exec_actions`. 
+In contrast to [OpenAI Gym](https://gymnasium.farama.org/), our polices interact with the environment asynchronously. In [`RealEnv`](./diffusion_policy/real_world/real_env.py), the `step` method in `gym` is split into two methods: `get_obs` and `exec_actions`.
 
 The `get_obs` method returns the latest observation from `SharedMemoryRingBuffer` as well as their corresponding timestamps. This method can be call at any time during an evaluation episode.
 

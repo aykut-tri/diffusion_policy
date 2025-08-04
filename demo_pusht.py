@@ -11,27 +11,32 @@ import pygame
 def main(output, render_size, control_hz):
     """
     Collect demonstration for the Push-T task.
-    
+
     Usage: python demo_pusht.py -o data/pusht_demo.zarr
-    
+
     This script is compatible with both Linux and MacOS.
     Hover mouse close to the blue circle to start.
-    Push the T block into the green area. 
+    Push the T block into the green area.
     The episode will automatically terminate if the task is succeeded.
     Press "Q" to exit.
     Press "R" to retry.
     Hold "Space" to pause.
     """
-    
+
     # create replay buffer in read-write mode
     replay_buffer = ReplayBuffer.create_from_path(output, mode='a')
 
     # create PushT env with keypoints
     kp_kwargs = PushTKeypointsEnv.genenerate_keypoint_manager_params()
-    env = PushTKeypointsEnv(render_size=render_size, render_action=False, **kp_kwargs)
+    env = PushTKeypointsEnv(
+        render_size=render_size, render_action=False,
+        **kp_kwargs)
+    # Override the success threshold.
+    env.success_threshold = 0.85
+
     agent = env.teleop_agent()
     clock = pygame.time.Clock()
-    
+
     # episode-level while loop
     while True:
         episode = list()
@@ -41,12 +46,12 @@ def main(output, render_size, control_hz):
 
         # set seed for env
         env.seed(seed)
-        
+
         # reset env and get observations (including info and render for recording)
         obs = env.reset()
         info = env._get_info()
         img = env.render(mode='human')
-        
+
         # loop state
         retry = False
         pause = False
@@ -78,7 +83,7 @@ def main(output, render_size, control_hz):
                 break
             if pause:
                 continue
-            
+
             # get action from mouse
             # None if mouse is not close to the agent
             act = agent.act(obs)
@@ -97,11 +102,11 @@ def main(output, render_size, control_hz):
                     'n_contacts': np.float32([info['n_contacts']])
                 }
                 episode.append(data)
-                
+
             # step env and render
             obs, reward, done, info = env.step(act)
             img = env.render(mode='human')
-            
+
             # regulate control frequency
             clock.tick(control_hz)
         if not retry:
